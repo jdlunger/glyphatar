@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glyphatar — live demo</title>
+<meta name="description" content="Deterministic SVG identicons built from simple shapes. Try it with your own text or bytes.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --line: #e7e5e4;
+    --card: #ffffff; --accent: #0f766e; --err: #b91c1c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161412; --fg: #f5f5f4; --muted: #a8a29e; --line: #2e2a27;
+            --card: #1f1c1a; --accent: #5eead4; --err: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 20px 80px; }
+  a { color: var(--accent); }
+  h1 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.1rem; margin: 0; }
+  .lede { color: var(--muted); margin: 0 0 32px; }
+  code, pre, textarea, select { font-family: var(--mono); font-size: 0.875rem; }
+  section { margin-top: 48px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between;
+          gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .note { color: var(--muted); font-size: 0.875rem; }
+  button, select { font: inherit; font-size: 0.875rem; color: var(--fg); background: var(--card);
+                   border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--muted); }
+
+  /* Try it */
+  .try { display: grid; grid-template-columns: 1fr auto; gap: 24px;
+         background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  @media (max-width: 680px) { .try { grid-template-columns: 1fr; } }
+  .modes { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  .modes label { cursor: pointer; padding: 3px 10px; border-radius: 6px; font-size: 0.875rem;
+                 border: 1px solid transparent; color: var(--muted); }
+  .modes input { position: absolute; opacity: 0; pointer-events: none; }
+  .modes input:checked + span { color: var(--fg); }
+  .modes label:has(input:checked) { border-color: var(--line); background: var(--bg); }
+  .modes label:has(input:focus-visible) { outline: 2px solid var(--accent); }
+  .modes .file { margin-left: auto; }
+  textarea { width: 100%; min-height: 96px; resize: vertical; padding: 10px; border-radius: 8px;
+             border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .status { min-height: 1.5em; font-size: 0.875rem; color: var(--muted); margin-top: 6px; }
+  .status.err { color: var(--err); }
+  .big { width: 192px; height: 192px; display: grid; place-items: center; }
+  .big svg { width: 192px; height: 192px; }
+  .sizes { display: flex; gap: 16px; align-items: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .tile { border-radius: 8px; padding: 10px; display: flex; gap: 12px; align-items: flex-end; }
+  .tile.light { background: #ffffff; border: 1px solid #e7e5e4; }
+  .tile.dark { background: #1c1917; }
+  .tile svg { display: block; }
+  .out { grid-column: 1 / -1; }
+  pre { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--bg);
+        border: 1px solid var(--line); overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .out .head { margin: 16px 0 6px; }
+
+  /* Galleries */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px;
+          border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer;
+          color: var(--muted); font: 0.75rem/1.2 var(--mono); min-width: 0; }
+  .cell:hover { border-color: var(--line); background: var(--card); color: var(--fg); }
+  .cell span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell svg { width: 64px; height: 64px; }
+  .wall { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wall .cell { padding: 4px; }
+  .wall .cell svg { width: 40px; height: 40px; }
+  footer { margin-top: 64px; color: var(--muted); font-size: 0.875rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>glyphatar</h1>
+  <p class="lede">
+    Deterministic SVG identicons built from simple shapes. Same bytes in, same picture out.
+    This page runs the real Rust crate, compiled to WebAssembly.
+    <a href="https://github.com/jdlunger/glyphatar">GitHub</a> ·
+    <a href="https://crates.io/crates/glyphatar">crates.io</a> ·
+    <a href="https://docs.rs/glyphatar">docs.rs</a>
+  </p>
+
+  <section style="margin-top:0">
+    <div class="try">
+      <div>
+        <div class="modes" role="radiogroup" aria-label="Input format">
+          <label><input type="radio" name="mode" value="text" checked><span>Text</span></label>
+          <label><input type="radio" name="mode" value="hex"><span>Hex</span></label>
+          <label><input type="radio" name="mode" value="base64"><span>Base64</span></label>
+          <button type="button" class="file" id="pick">Use a file…</button>
+          <input type="file" id="file" hidden>
+        </div>
+        <textarea id="input" spellcheck="false" autocomplete="off" aria-label="Input"
+                  placeholder="Type anything: a name, a user id, a public key…">alice</textarea>
+        <div class="status" id="status" aria-live="polite"></div>
+        <div class="sizes" id="sizes"></div>
+      </div>
+      <div class="big" id="big" aria-hidden="true"></div>
+      <div class="out">
+        <div class="head"><span class="note">Rust</span>
+          <button type="button" data-copy="code">Copy</button></div>
+        <pre id="code"></pre>
+        <div class="head"><span class="note" id="svgnote">SVG</span>
+          <button type="button" data-copy="svg">Copy</button></div>
+        <pre id="svg"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Names</h2><span class="note">Click any glyph to load it above.</span></div>
+    <div class="grid" id="names"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Nearly identical inputs</h2>
+      <span class="note">One character apart, nothing alike.</span></div>
+    <div class="grid" id="near"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Random 32-byte keys</h2>
+      <button type="button" id="shuffle">Shuffle</button></div>
+    <div class="wall" id="random"></div>
+  </section>
+
+  <footer>MIT licensed. Output is stable within a major version.</footer>
+</main>
+
+<script type="module">
+const { instance } = await WebAssembly.instantiateStreaming(fetch("target/wasm32-unknown-unknown/release/glyphatar_demo.wasm"));
+const wasm = instance.exports;
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+/** Render bytes with the real crate. */
+function glyph(bytes, size) {
+  const ptr = wasm.alloc(bytes.length);
+  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  const len = wasm.render(ptr, bytes.length, size);
+  return dec.decode(new Uint8Array(wasm.memory.buffer, wasm.out_ptr(), len));
+}
+
+const $ = (id) => document.getElementById(id);
+const input = $("input"), status = $("status");
+const mode = () => document.querySelector("input[name=mode]:checked").value;
+const setMode = (m) => { document.querySelector(`input[name=mode][value=${m}]`).checked = true; };
+
+const toHex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const toB64 = (b) => btoa(Array.from(b, (x) => String.fromCharCode(x)).join(""));
+
+/** Parse the textarea per the chosen mode; throws a readable message. */
+function parse(text, m) {
+  if (m === "text") return enc.encode(text);
+  if (m === "hex") {
+    const s = text.replace(/^0x/i, "").replace(/[\s:_-]/g, "");
+    if (/[^0-9a-f]/i.test(s)) throw "Hex may only contain 0-9 and a-f (spaces, colons and 0x are ignored).";
+    if (s.length % 2) throw "Hex needs an even number of digits.";
+    return Uint8Array.from(s.match(/../g) ?? [], (h) => parseInt(h, 16));
+  }
+  let s = text.replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  s = s.padEnd(Math.ceil(s.length / 4) * 4, "=");
+  try { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
+  catch { throw "That isn't valid base64."; }
+}
+
+function rustLiteral(bytes, m, text) {
+  if (m === "text" && !/[\\"\r\n\t]/.test(text) && /^[\x20-\x7e]*$/.test(text))
+    return `b"${text}"`;
+  if (m === "text") return `${JSON.stringify(text)}.as_bytes()`;
+  if (bytes.length > 48) return `&key_bytes /* ${bytes.length} bytes */`;
+  return `&[${Array.from(bytes, (x) => "0x" + x.toString(16).padStart(2, "0")).join(", ")}]`;
+}
+
+function update() {
+  const text = input.value, m = mode();
+  let bytes;
+  try { bytes = parse(text, m); }
+  catch (e) { status.textContent = e; status.className = "status err"; return; }
+  status.className = "status";
+  status.textContent = `${bytes.length} byte${bytes.length === 1 ? "" : "s"}`
+    + (bytes.length ? (m === "text" ? ` · hex ${toHex(bytes.slice(0, 16))}${bytes.length > 16 ? "…" : ""}` : "") : " (the empty input has a glyph too)");
+
+  $("big").innerHTML = glyph(bytes, 192);
+  const sizes = [64, 32, 16];
+  const row = sizes.map((s) => glyph(bytes, s)).join("");
+  $("sizes").innerHTML = `<div class="tile light">${row}</div><div class="tile dark">${row}</div>`;
+  const svg64 = glyph(bytes, 64);
+  $("svg").textContent = svg64;
+  $("svgnote").textContent = `SVG at size 64 · ${svg64.length} bytes`;
+  $("code").textContent = `let svg = glyphatar::svg(${rustLiteral(bytes, m, text)}, 64);`;
+
+  const hash = new URLSearchParams({ [m]: text }).toString();
+  history.replaceState(null, "", text === "alice" && m === "text" ? location.pathname : "#" + hash);
+}
+
+/** Switch mode, converting the current bytes so the glyph stays the same. */
+let lastMode = mode();
+document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", () => {
+  const m = mode();
+  try {
+    const bytes = parse(input.value, lastMode);
+    if (m === "hex") input.value = toHex(bytes);
+    else if (m === "base64") input.value = toB64(bytes);
+    else {
+      const t = new TextDecoder("utf-8", { fatal: true });
+      try { input.value = t.decode(bytes); } catch { /* not UTF-8: leave as typed */ }
+    }
+  } catch { /* invalid before the switch: leave as typed */ }
+  lastMode = m;
+  update();
+}));
+input.addEventListener("input", update);
+
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  setMode(lastMode = "base64");
+  input.value = toB64(bytes);
+  update();
+  status.textContent += ` · from ${f.name}`;
+  e.target.value = "";
+});
+
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  await navigator.clipboard.writeText($(b.dataset.copy).textContent);
+  const was = b.textContent; b.textContent = "Copied"; setTimeout(() => (b.textContent = was), 1200);
+}));
+
+/** Load an example into the editor. */
+function load(m, text) {
+  setMode(lastMode = m);
+  input.value = text;
+  update();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function cell(m, text, label = text) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "cell";
+  b.title = label;
+  b.innerHTML = glyph(m === "text" ? enc.encode(text) : parse(text, m), 64) + (label ? "<span></span>" : "");
+  if (label) b.querySelector("span").textContent = label;
+  b.addEventListener("click", () => load(m, text));
+  return b;
+}
+
+const names = ["alice", "bob", "carol", "dave", "eve", "frank", "grace", "heidi", "ivan", "judy",
+  "mallory", "niaj", "olivia", "peggy", "rupert", "sybil", "trent", "victor", "walter", "zoë"];
+$("names").append(...names.map((n) => cell("text", n)));
+$("near").append(...["user-1", "user-2", "user-3", "user-4", "User-1", "user-1 ", "alice@example.com", "alice@example.org"]
+  .map((n) => cell("text", n, n.endsWith(" ") ? `"${n}"` : n)));
+
+function shuffle() {
+  const wall = $("random");
+  wall.replaceChildren();
+  for (let i = 0; i < 64; i++) {
+    const hex = toHex(crypto.getRandomValues(new Uint8Array(32)));
+    const c = cell("hex", hex, "");
+    c.title = hex;
+    wall.append(c);
+  }
+}
+$("shuffle").addEventListener("click", shuffle);
+shuffle();
+
+// Restore from the URL: #text=…, #hex=… or #base64=…
+const params = new URLSearchParams(location.hash.slice(1));
+for (const m of ["text", "hex", "base64"]) {
+  if (params.has(m)) { setMode(lastMode = m); input.value = params.get(m); break; }
+}
+update();
+</script>
+</body>
+</html>

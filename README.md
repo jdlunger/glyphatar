@@ -6,6 +6,8 @@ This is a first version created with Claude. If it sees any kind of usage I will
 
 ![Eight sample glyphatars](sample.svg)
 
+**[Live demo](https://jdlunger.github.io/glyphatar/)**: try it with your own text or bytes.
+
 ```rust
 // Any bytes: a public key, a user id, an email hash…
 let svg: String = glyphatar::svg(b"some public key bytes", 64);
@@ -27,7 +29,9 @@ To browse random glyphs, run `cargo run --example serve` and open
 
 MIT
 
-## Publish
+## Development
+
+### Publish
 
 1. Bump Cargo.toml version
 1. ```sh
@@ -38,3 +42,11 @@ MIT
    git tag v1.2.3
    git push origin main v1.2.3
    ```
+
+### Live Demo 
+
+```sh
+cd demo
+cargo build --release --target wasm32-unknown-unknown
+python3 -m http.server
+```

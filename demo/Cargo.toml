@@ -1,0 +1,22 @@
+# The live demo: glyphatar compiled to WebAssembly, with no bindings crate.
+# Build: cargo build --release --target wasm32-unknown-unknown
+[package]
+name = "glyphatar-demo"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Standalone, not a member of the glyphatar package.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+glyphatar = { path = ".." }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
