@@ -21,6 +21,7 @@ let svg = glyphatar::Glyphatar::new(b"alice").to_svg_with_title(64, "alice");
   background and hex colours, so it renders anywhere.
 - **Stable output:** the same input renders the same glyph within a major
   version. Any visual change is a breaking release.
+   - Note: pre-1.0, I'll probably make some breaking changes - contact me if you want to use this seriously before that :)
 
 To browse random glyphs, run `cargo run --example serve` and open
 <http://localhost:3001>. Refresh for new ones.
