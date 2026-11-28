@@ -1,9 +1,14 @@
 name: Release
 
 # Push a tag like v0.1.0 to publish that version to crates.io and npm.
+#
+# Or run it by hand (Actions → Release → Run workflow, from main) to publish
+# only to npm, for a version already released on crates.io whose library code
+# hasn't changed since its tag.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ jobs:
 
   publish:
     needs: ci
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -51,6 +57,8 @@ jobs:
       id-token: write # for npm trusted publishing (OIDC) and provenance
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the manual-run check below
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -62,6 +70,7 @@ jobs:
       - run: npm install -g npm@latest
 
       - name: Check tag matches npm/package.json version
+        if: github.event_name == 'push'
         run: |
           version=$(jq -r .version npm/package.json)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -69,10 +78,24 @@ jobs:
             exit 1
           fi
 
+      # A manual run publishes the current version from this commit, so make
+      # sure it renders exactly what that version's crates.io release does.
+      - name: Check library is unchanged since the version's tag
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          tag="v$(jq -r .version npm/package.json)"
+          git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null \
+            || { echo "::error::No tag $tag: push a tag to release a new version"; exit 1; }
+          if ! git diff --quiet "$tag" HEAD -- src Cargo.lock; then
+            echo "::error::src/ or Cargo.lock changed since $tag: bump the version and push a tag instead"
+            exit 1
+          fi
+
       # Trusted publishing: npm exchanges this job's OIDC token for a
       # short-lived publish credential and attaches a provenance attestation.
       # No stored secret. Requires the package's Trusted Publisher settings on
-      # npmjs.com to list this repo, release.yml and the npm environment.
+      # npmjs.com to list this repo, release.yml and the npm environment, with
+      # direct `npm publish` allowed (otherwise npm only allows staging).
       # `prepack` builds the wasm and glyphatar.js first.
       - run: npm publish --access public
         working-directory: npm

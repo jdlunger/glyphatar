@@ -55,6 +55,9 @@ Each version tag publishes to both crates.io and npm.
    git push origin main "v$VERSION"
    ```
 
+To publish an already-released version to npm only (no version bump), run
+the Release workflow by hand from main: Actions → Release → Run workflow.
+
 ### npm package
 
 Needs Node and the `wasm32-unknown-unknown` Rust target.
