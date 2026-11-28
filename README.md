@@ -83,8 +83,11 @@ npm test
 
 ### Live Demo 
 
+The demo page uses the npm package's `glyphatar.js`, built locally (not
+fetched from npm).
+
 ```sh
+(cd npm && npm run build) && cp npm/glyphatar.js demo/
 cd demo
-cargo build --release --target wasm32-unknown-unknown
 python3 -m http.server
 ```

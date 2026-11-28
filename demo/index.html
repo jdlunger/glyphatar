@@ -62,6 +62,14 @@
         border: 1px solid var(--line); overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
   .out .head { margin: 16px 0 6px; }
 
+  /* Install */
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .install { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 4px 16px 16px; min-width: 0; }
+  .card .head { margin: 12px 0 6px; }
+  .card pre { white-space: pre; word-break: normal; }
+
   /* Galleries */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
   .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px;
@@ -81,9 +89,10 @@
   <h1>glyphatar</h1>
   <p class="lede">
     Deterministic SVG identicons built from simple shapes. Same bytes in, same picture out.
-    This page runs the real Rust crate, compiled to WebAssembly.
+    This page runs the npm package: the Rust crate compiled to WebAssembly.
     <a href="https://github.com/jdlunger/glyphatar">GitHub</a> ·
     <a href="https://crates.io/crates/glyphatar">crates.io</a> ·
+    <a href="https://www.npmjs.com/package/glyphatar">npm</a> ·
     <a href="https://docs.rs/glyphatar">docs.rs</a>
   </p>
 
@@ -107,9 +116,43 @@
         <div class="head"><span class="note">Rust</span>
           <button type="button" data-copy="code">Copy</button></div>
         <pre id="code"></pre>
+        <div class="head"><span class="note">JavaScript</span>
+          <button type="button" data-copy="jscode">Copy</button></div>
+        <pre id="jscode"></pre>
         <div class="head"><span class="note" id="svgnote">SVG</span>
           <button type="button" data-copy="svg">Copy</button></div>
         <pre id="svg"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Install</h2>
+      <span class="note">Same glyphs from both: the npm package is the crate compiled to WebAssembly.</span></div>
+    <div class="install">
+      <div class="card">
+        <div class="head"><span class="note">Rust</span>
+          <button type="button" data-copy="rust-add">Copy</button></div>
+        <pre id="rust-add">cargo add glyphatar</pre>
+        <div class="head"><span></span><button type="button" data-copy="rust-use">Copy</button></div>
+        <pre id="rust-use">// Any bytes: a public key, a user id, an email hash…
+let svg: String = glyphatar::svg(b"some public key bytes", 64);
+
+// With a &lt;title&gt; for screen readers and hover tooltips:
+let svg = glyphatar::Glyphatar::new(b"alice").to_svg_with_title(64, "alice");</pre>
+      </div>
+      <div class="card">
+        <div class="head"><span class="note">JavaScript</span>
+          <button type="button" data-copy="js-add">Copy</button></div>
+        <pre id="js-add">npm install glyphatar</pre>
+        <div class="head"><span></span><button type="button" data-copy="js-use">Copy</button></div>
+        <pre id="js-use">import { svg } from "glyphatar";
+
+// Any bytes: a string (UTF-8 encoded), Uint8Array, ArrayBuffer…
+const markup = svg("some public key", 64);
+
+// With a &lt;title&gt; for screen readers and hover tooltips:
+svg("alice", 64, { title: "alice" });</pre>
       </div>
     </div>
   </section>
@@ -135,17 +178,9 @@
 </main>
 
 <script type="module">
-const { instance } = await WebAssembly.instantiateStreaming(fetch("target/wasm32-unknown-unknown/release/glyphatar_demo.wasm"));
-const wasm = instance.exports;
-const enc = new TextEncoder(), dec = new TextDecoder();
-
-/** Render bytes with the real crate. */
-function glyph(bytes, size) {
-  const ptr = wasm.alloc(bytes.length);
-  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
-  const len = wasm.render(ptr, bytes.length, size);
-  return dec.decode(new Uint8Array(wasm.memory.buffer, wasm.out_ptr(), len));
-}
+// The npm package's glyphatar.js, built from this commit (see README).
+import { svg as glyph } from "./glyphatar.js";
+const enc = new TextEncoder();
 
 const $ = (id) => document.getElementById(id);
 const input = $("input"), status = $("status");
@@ -178,6 +213,12 @@ function rustLiteral(bytes, m, text) {
   return `&[${Array.from(bytes, (x) => "0x" + x.toString(16).padStart(2, "0")).join(", ")}]`;
 }
 
+function jsLiteral(bytes, m, text) {
+  if (m === "text") return JSON.stringify(text);
+  if (bytes.length > 48) return `keyBytes /* ${bytes.length} bytes */`;
+  return `new Uint8Array([${Array.from(bytes, (x) => "0x" + x.toString(16).padStart(2, "0")).join(", ")}])`;
+}
+
 function update() {
   const text = input.value, m = mode();
   let bytes;
@@ -195,6 +236,7 @@ function update() {
   $("svg").textContent = svg64;
   $("svgnote").textContent = `SVG at size 64 · ${svg64.length} bytes`;
   $("code").textContent = `let svg = glyphatar::svg(${rustLiteral(bytes, m, text)}, 64);`;
+  $("jscode").textContent = `const markup = svg(${jsLiteral(bytes, m, text)}, 64);`;
 
   const hash = new URLSearchParams({ [m]: text }).toString();
   history.replaceState(null, "", text === "alice" && m === "text" ? location.pathname : "#" + hash);

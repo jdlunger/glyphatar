@@ -1,6 +1,6 @@
 name: Demo
 
-# Builds demo/ (the crate compiled to WebAssembly) and publishes it to
+# Builds demo/ with the npm package's glyphatar.js and publishes it to
 # GitHub Pages. Needs Settings → Pages → Source set to "GitHub Actions".
 on:
   push:
@@ -22,15 +22,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - name: Build wasm
-        working-directory: demo
-        run: cargo build --release --target wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The same glyphatar.js the npm package ships, built from this commit.
+      - run: npm run build
+        working-directory: npm
       - name: Assemble site
         run: |
-          # Same layout as demo/, so index.html loads the wasm from cargo's output path.
-          mkdir -p site/target/wasm32-unknown-unknown/release
-          cp demo/index.html site/
-          cp demo/target/wasm32-unknown-unknown/release/glyphatar_demo.wasm site/target/wasm32-unknown-unknown/release/glyphatar_demo.wasm
+          mkdir site
+          cp demo/index.html npm/glyphatar.js site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
