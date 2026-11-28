@@ -1,11 +1,5 @@
 //! Deterministic SVG identicons ("glyph avatars").
 //!
-//! Like [jdenticon](https://jdenticon.com), cells are filled with simple
-//! shapes (squares, triangles, quarter circles, …), but instead of 4-way
-//! rotational symmetry the grid is mirrored left-to-right. Mirror symmetry
-//! reads as a face or creature, which makes icons easier to tell apart and
-//! remember.
-//!
 //! ```
 //! let svg = glyphatar::svg(b"some public key bytes", 64);
 //! assert!(svg.starts_with("<svg"));
@@ -16,7 +10,8 @@
 //! The same input renders the same image within a major version. Any change
 //! to the picture for a given input is a breaking change.
 
-use sha2::{Digest, Sha256};
+mod sha256;
+
 use std::fmt::Write;
 
 /// Cells per side. Columns `0..GRID/2` are mirrored onto the right half.
@@ -102,10 +97,7 @@ impl Shape {
         let _ = match self {
             Shape::Empty => Ok(()),
             Shape::Square => write!(out, "M{x0} {y0}h1v1h-1z"),
-            Shape::Circle => write!(
-                out,
-                "M{x0}.1 {y0}.5a.4 .4 0 1 0 .8 0a.4 .4 0 1 0-.8 0z"
-            ),
+            Shape::Circle => write!(out, "M{x0}.1 {y0}.5a.4 .4 0 1 0 .8 0a.4 .4 0 1 0-.8 0z"),
             Shape::Diamond => write!(out, "M{x0}.5 {y0}L{x1} {y0}.5L{x0}.5 {y1}L{x0} {y0}.5z"),
             Shape::Triangle(c) => match c {
                 Corner::TopLeft => write!(out, "M{x0} {y0}H{x1}L{x0} {y1}z"),
@@ -142,7 +134,12 @@ impl Hsl {
             let v = l - a * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0);
             (v * 255.0).round() as u8
         };
-        format!("#{:02x}{:02x}{:02x}", channel(0.0), channel(8.0), channel(4.0))
+        format!(
+            "#{:02x}{:02x}{:02x}",
+            channel(0.0),
+            channel(8.0),
+            channel(4.0)
+        )
     }
 }
 
@@ -177,31 +174,42 @@ impl Glyphatar {
     /// Derive a glyph from arbitrary bytes (a public key, user id, …).
     /// The input is hashed, so it can be any length.
     pub fn new(input: &[u8]) -> Glyphatar {
-        let mut digest: [u8; 32] = Sha256::digest(input).into();
+        let mut digest = sha256::digest(input);
         loop {
             if let Some(glyph) = Self::from_digest(digest) {
                 return glyph;
             }
             // Too sparse: rehash deterministically and try again.
-            digest = Sha256::digest(digest).into();
+            digest = sha256::digest(&digest);
         }
     }
 
     /// Uses 9 + 3 + 2 + 15 * (5 + 2) = 119 of the 256 bits.
     fn from_digest(digest: [u8; 32]) -> Option<Glyphatar> {
-        let mut bits = Bits { bytes: digest, pos: 0 };
+        let mut bits = Bits {
+            bytes: digest,
+            pos: 0,
+        };
         let h = (bits.take(9) % 360) as u16;
         let s = 50 + 4 * bits.take(3) as u8; // 50..=78
         let offset = [0, 40, 320, 180][bits.take(2) as usize];
         let primary = Hsl { h, s, l: 48 };
-        let secondary = Hsl { h: (h + offset) % 360, s, l: 74 };
+        let secondary = Hsl {
+            h: (h + offset) % 360,
+            s,
+            l: 74,
+        };
 
         let mut cells = [[(Shape::Empty, false); GRID]; GRID];
         let mut filled = 0;
         for row in cells.iter_mut() {
             for col in 0..HALF {
                 let v = bits.take(5);
-                let shape = if col == GRID / 2 { Shape::center(v) } else { Shape::side(v) };
+                let shape = if col == GRID / 2 {
+                    Shape::center(v)
+                } else {
+                    Shape::side(v)
+                };
                 // One in four filled cells takes the secondary colour.
                 let alt = bits.take(2) == 0;
                 row[col] = (shape, alt);
@@ -209,7 +217,11 @@ impl Glyphatar {
                 filled += (shape != Shape::Empty) as usize;
             }
         }
-        (filled >= MIN_FILLED).then_some(Glyphatar { cells, primary, secondary })
+        (filled >= MIN_FILLED).then_some(Glyphatar {
+            cells,
+            primary,
+            secondary,
+        })
     }
 
     /// Render as an SVG `size` pixels square, with a transparent background
@@ -303,9 +315,33 @@ mod tests {
 
     #[test]
     fn hex_colours() {
-        assert_eq!(Hsl { h: 0, s: 100, l: 50 }.hex(), "#ff0000");
-        assert_eq!(Hsl { h: 120, s: 100, l: 50 }.hex(), "#00ff00");
-        assert_eq!(Hsl { h: 240, s: 100, l: 25 }.hex(), "#000080");
+        assert_eq!(
+            Hsl {
+                h: 0,
+                s: 100,
+                l: 50
+            }
+            .hex(),
+            "#ff0000"
+        );
+        assert_eq!(
+            Hsl {
+                h: 120,
+                s: 100,
+                l: 50
+            }
+            .hex(),
+            "#00ff00"
+        );
+        assert_eq!(
+            Hsl {
+                h: 240,
+                s: 100,
+                l: 25
+            }
+            .hex(),
+            "#000080"
+        );
         assert_eq!(Hsl { h: 0, s: 0, l: 100 }.hex(), "#ffffff");
     }
 
@@ -320,11 +356,14 @@ mod tests {
     #[test]
     fn output_is_stable() {
         assert_eq!(svg(b"hello", 64), HELLO);
-        let mut all = Sha256::new();
+        let mut all = String::new();
         for i in 0u32..1000 {
-            all.update(svg(&i.to_le_bytes(), 64));
+            all.push_str(&svg(&i.to_le_bytes(), 64));
         }
-        let digest: String = all.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        let digest: String = sha256::digest(all.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
         assert_eq!(digest, ALL_1000);
     }
 

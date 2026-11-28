@@ -1,13 +1,10 @@
 # glyphatar
 
-Deterministic SVG identicons ("glyph avatars") built from simple shapes.
+Deterministic SVG identicons ("glyph avatars") built from simple shapes. I didn't like any similar existing libraries.
+
+This is a first version created with Claude. If it sees any kind of usage I will revisit with a human eye. No dependencies (except for the test, to confirm the SHA256 implementation.)
 
 ![Eight sample glyphatars](sample.svg)
-
-Like [jdenticon](https://jdenticon.com), each cell of a 5×5 grid holds a shape:
-a square, triangle, quarter circle, circle or diamond. Unlike jdenticon, the
-grid is mirrored left to right instead of rotated four ways, so glyphs look like
-faces or creatures and are easier to tell apart and remember.
 
 ```rust
 // Any bytes: a public key, a user id, an email hash…

@@ -10,5 +10,6 @@ keywords = ["identicon", "avatar", "svg", "hash", "jdenticon"]
 categories = ["visualization", "multimedia::images"]
 repository = "https://github.com/jdlunger/glyphatar"
 
-[dependencies]
+[dev-dependencies]
+# Only to cross-check the built-in SHA-256 in tests.
 sha2 = "0.11"
