@@ -12,5 +12,7 @@ execFileSync("cargo", ["build", "--release", "--locked", "--target", "wasm32-unk
 const wasm = readFileSync(here("target/wasm32-unknown-unknown/release/glyphatar_npm.wasm"));
 const js = readFileSync(here("glyphatar.template.js"), "utf8").replace("__WASM_BASE64__", wasm.toString("base64"));
 writeFileSync(here("glyphatar.js"), js);
+// Shared with the crate: one README and LICENSE for crates.io, npm and GitHub.
+copyFileSync(here("../README.md"), here("README.md"));
 copyFileSync(here("../LICENSE"), here("LICENSE"));
 console.log(`glyphatar.js: ${js.length} bytes (wasm ${wasm.length})`);
