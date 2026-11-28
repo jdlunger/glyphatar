@@ -97,6 +97,12 @@
   </p>
 
   <section style="margin-top:0">
+    <div class="head"><h2>Random 32-byte keys</h2>
+      <button type="button" id="shuffle">Shuffle</button></div>
+    <div class="wall" id="random"></div>
+  </section>
+
+  <section>
     <div class="try">
       <div>
         <div class="modes" role="radiogroup" aria-label="Input format">
@@ -166,12 +172,6 @@ svg("alice", 64, { title: "alice" });</pre>
     <div class="head"><h2>Nearly identical inputs</h2>
       <span class="note">One character apart, nothing alike.</span></div>
     <div class="grid" id="near"></div>
-  </section>
-
-  <section>
-    <div class="head"><h2>Random 32-byte keys</h2>
-      <button type="button" id="shuffle">Shuffle</button></div>
-    <div class="wall" id="random"></div>
   </section>
 
   <footer>MIT licensed. Output is stable within a major version.</footer>
@@ -282,7 +282,7 @@ function load(m, text) {
   setMode(lastMode = m);
   input.value = text;
   update();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  document.querySelector(".try").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function cell(m, text, label = text) {
