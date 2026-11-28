@@ -1,0 +1,34 @@
+{
+  "name": "glyphatar",
+  "version": "0.2.0",
+  "description": "Deterministic, mirror-symmetric SVG identicons built from simple shapes",
+  "keywords": ["identicon", "avatar", "svg", "hash", "jdenticon", "wasm"],
+  "license": "MIT",
+  "author": "jdlunger",
+  "homepage": "https://jdlunger.github.io/glyphatar/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jdlunger/glyphatar.git",
+    "directory": "npm"
+  },
+  "bugs": "https://github.com/jdlunger/glyphatar/issues",
+  "type": "module",
+  "main": "./glyphatar.js",
+  "types": "./glyphatar.d.ts",
+  "exports": {
+    ".": {
+      "types": "./glyphatar.d.ts",
+      "default": "./glyphatar.js"
+    }
+  },
+  "files": ["glyphatar.js", "glyphatar.d.ts"],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs",
+    "prepack": "node build.mjs"
+  }
+}

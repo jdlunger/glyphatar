@@ -23,6 +23,14 @@ let svg = glyphatar::Glyphatar::new(b"alice").to_svg_with_title(64, "alice");
   version. Any visual change is a breaking release.
    - Note: pre-1.0, I'll probably make some breaking changes - contact me if you want to use this seriously before that :)
 
+**JavaScript:** also on npm as [`glyphatar`](https://www.npmjs.com/package/glyphatar)
+(this crate compiled to WebAssembly, same output): see [npm/](npm/).
+
+```js
+import { svg } from "glyphatar";
+const markup = svg("alice", 64, { title: "alice" });
+```
+
 To browse random glyphs, run `cargo run --example serve` and open
 <http://localhost:3001>. Refresh for new ones.
 
@@ -34,7 +42,9 @@ MIT
 
 ### Publish
 
-1. Bump Cargo.toml version
+Each version tag publishes to both crates.io and npm.
+
+1. Bump the version in Cargo.toml and npm/package.json (CI checks they match)
 1. ```sh
    cargo check
    ```
@@ -44,6 +54,16 @@ MIT
    git tag "v$VERSION"
    git push origin main "v$VERSION"
    ```
+
+### npm package
+
+Needs Node and the `wasm32-unknown-unknown` Rust target.
+
+```sh
+cd npm
+npm run build   # builds the wasm and inlines it into glyphatar.js
+npm test
+```
 
 ### Live Demo 
 

@@ -1,0 +1,23 @@
+# The npm package's WebAssembly module: raw exports, no bindings crate.
+# Built by build.mjs (`npm run build`).
+[package]
+name = "glyphatar-npm"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Standalone, not a member of the glyphatar package.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+glyphatar = { path = ".." }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1
