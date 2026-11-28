@@ -40,8 +40,9 @@ MIT
    ```
 1. Commit
 1. ```sh
-   git tag v1.2.3
-   git push origin main v1.2.3
+   VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$(git rev-parse --show-toplevel)/Cargo.toml")
+   git tag "v$VERSION"
+   git push origin main "v$VERSION"
    ```
 
 ### Live Demo 
