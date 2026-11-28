@@ -26,3 +26,15 @@ To browse random glyphs, run `cargo run --example serve` and open
 ## License
 
 MIT
+
+## Publish
+
+1. Bump Cargo.toml version
+1. ```sh
+   cargo check
+   ```
+1. Commit
+1. ```sh
+   git tag v1.2.3
+   git push origin main v1.2.3
+   ```
