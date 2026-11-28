@@ -1,0 +1,14 @@
+[package]
+name = "glyphatar"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Deterministic, mirror-symmetric SVG identicons built from simple shapes"
+license = "MIT"
+readme = "README.md"
+keywords = ["identicon", "avatar", "svg", "hash", "jdenticon"]
+categories = ["visualization", "multimedia::images"]
+# repository = "https://github.com/…"
+
+[dependencies]
+sha2 = "0.11"
