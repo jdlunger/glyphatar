@@ -8,7 +8,7 @@ license = "MIT"
 readme = "README.md"
 keywords = ["identicon", "avatar", "svg", "hash", "jdenticon"]
 categories = ["visualization", "multimedia::images"]
-# repository = "https://github.com/…"
+repository = "https://github.com/jdlunger/glyphatar"
 
 [dependencies]
 sha2 = "0.11"
